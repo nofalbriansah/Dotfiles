@@ -9,22 +9,26 @@
       ansible.builtin.debug:
         msg: "User ID: {{ ansible_facts['user_id'] }}"
 
-    - name: "ARCH | Remove legacy sudoers drop-in file"
+    - name: "ARCH | Remove legacy sudoers drop-in files"
       become: true
       ansible.builtin.file:
-        path: "/etc/sudoers.d/10-ansible-yay"
+        path: "{{ item }}"
         state: absent
+      loop:
+        - "/etc/sudoers.d/10-ansible-yay"
+        - "/etc/sudoers.d/10-ansible-paru"
+        - "/etc/sudoers.d/99-ansible-yay"
 
-    # Allow non-interactive package operations for pacman, yay, and systemctl.
+    # Allow non-interactive package operations for pacman, paru, and systemctl.
     - name: "ARCH | Configure passwordless permissions for package tools"
       become: true
       ansible.builtin.copy:
         content: |
           {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/pacman
-          {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/yay
+          {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/paru
           {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/systemctl
           {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /bin/systemctl
-        dest: "/etc/sudoers.d/99-ansible-yay"
+        dest: "/etc/sudoers.d/99-ansible-paru"
         mode: "0440"
         validate: "/usr/bin/visudo -cf %s"
 
@@ -49,7 +53,7 @@
     - name: "ARCH | Install AUR packages via kewlfft.aur collection"
       kewlfft.aur.aur:
         name: "{{ item }}"
-        use: yay
+        use: paru
         state: present
       loop: "{{ aur_packages | default([]) }}"
       become: false

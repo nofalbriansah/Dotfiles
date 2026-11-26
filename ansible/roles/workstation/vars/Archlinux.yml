@@ -30,18 +30,19 @@ base_packages:
 
 # Development & SDK
 dev_packages:
-  - android-tools
+  # - android-tools
   - ansible
   - clang
   - cmake
   - delve
   - docker
   - docker-compose
+  - fvm
   - git
   - github-cli
   - go
   - gopls
-  - godot
+  # - godot
   - hugo
   - jdk-openjdk
   - python
@@ -53,21 +54,21 @@ gui_packages:
   - ab-download-manager
   - ark
   - calibre
-  - converseen
-  - blender
+  # - converseen
+  # - blender
   - davinci-resolve
   - evince
   - discord
+  - epic-games-launcher-bin
   - firefox
-  - gimp
+  # - gimp
   - localsend
   - obsidian
   - obs-studio
-  - onlyoffice-bin
+  # - onlyoffice-bin
   - qemu-full
-  - rog-control-center
   - steam
-  - stacer
+  # - stacer
   - swtpm
   - telegram-desktop
   - virt-manager
@@ -80,10 +81,8 @@ sys_packages: "{{ base_packages + dev_packages + gui_packages }}"
 
 # AUR Packages
 aur_packages:
-  - android-studio
-  - bottles
-  - flutter-bin
-  - google-chrome
+  # - android-studio
+  # - bottles
   - zoom
 
 enabled_services:

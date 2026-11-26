@@ -10,7 +10,7 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 export PATH="$HOME/.npm-global/bin:$PATH"
 
 # Chrome
-export CHROME_EXECUTABLE="/usr/bin/google-chrome-beta"
+export CHROME_EXECUTABLE="/usr/bin/chromium"
 
 # Goland
 export GOLAND_JDK=/usr/lib/jvm/java-26-openjdk
@@ -23,8 +23,11 @@ export GODOT="/usr/sbin/godot-mono"
 
 # Android SDK
 export ANDROID_HOME="$HOME/Android/Sdk"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-# Flutter
-export PATH="/opt/flutter/bin:$PATH"
+# Flutter (via fvm)
+export PATH="$HOME/fvm/versions/stable/bin:$PATH"
+
+# Fix Flutter freeze on Wayland (COSMIC desktop)
+export GDK_BACKEND=x11
 

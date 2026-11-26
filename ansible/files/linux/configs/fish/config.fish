@@ -64,7 +64,7 @@ if status is-interactive
     abbr -a hg "nix run home-manager -- generations"
     abbr -a hd "nix-collect-garbage -d"
 
-    # Arch Linux (Pacman + yay)
+    # Arch Linux (Pacman + paru)
     abbr -a cu "sudo pacman -Syu"
     abbr -a ci "sudo pacman -S "
 

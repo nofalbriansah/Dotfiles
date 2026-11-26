@@ -1,5 +1,56 @@
 {
+  "git_panel": {
+    "dock": "left"
+  },
   "agent": {
+    "sandbox_permissions": {
+      "write_paths": [
+        {
+          "requested": "/home/nbs/.config/zed",
+          "resolved": "/home/nbs/Dotfiles/ansible/files/linux/configs/zed"
+        }
+      ],
+      "network_hosts": [
+        "punyanyanbs.onrender.com",
+        "link.springer.com",
+        "www.packtpub.com",
+        "www.manning.com",
+        "nostarch.com",
+        "www.oreilly.com",
+        "idp.springer.com",
+        "www.gitforgits.com",
+        "zed.dev"
+      ]
+    },
+    "tool_permissions": {
+      "tools": {
+        "fetch": {
+          "default": "allow"
+        },
+        "search_web": {
+          "default": "allow"
+        },
+        "delete_path": {
+          "default": "allow"
+        },
+        "move_path": {
+          "default": "allow"
+        },
+        "create_directory": {
+          "default": "allow"
+        }
+      }
+    },
+    "default_profile": "write",
+    "profiles": {
+      
+    },
+    "default_model": {
+      "provider": "zed.dev",
+      "model": "gpt-6-luna",
+      "enable_thinking": true,
+      "effort": "high"
+    },
     "dock": "right",
     "favorite_models": [],
     "model_parameters": []
@@ -14,7 +65,8 @@
   "agent_servers": {
     "antigravity-acp": {
       "default_config_options": {
-        "model": "gemini-3.8-flash-medium"
+        "thinking_level": "high",
+        "mode": "yolo"
       },
       "type": "registry"
     }
@@ -59,6 +111,12 @@
     }
   },
   "lsp": {
+    "dart": {
+      "binary": {
+        "path": ".fvm/flutter_sdk/bin/dart",
+        "arguments": ["language-server", "--protocol=lsp"]
+      }
+    },
     "omnisharp": {
       "initialization_options": {
         "enableRoslynAnalyzers": true,
