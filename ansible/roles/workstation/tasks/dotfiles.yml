@@ -28,25 +28,17 @@
   register: target_dir_stats
   loop: "{{ repo_configs.files }}"
 
-# Remove physical directories to allow clean symlink creation.
-- name: "DOTFILES | Remove physical directory to resolve symlink conflict"
+# Preserve any existing user configuration; only link into unused paths.
+- name: "DOTFILES | Symlink configuration directories to unused ~/.config paths"
   ansible.builtin.file:
-    path: "{{ item.stat.path }}"
-    state: absent
-  when:
-    - item.stat.exists
-    - item.stat.isdir
-    - not item.stat.islnk
-  loop: "{{ target_dir_stats.results }}"
-
-# Symlink discovered configuration directories to ~/.config/.
-- name: "DOTFILES | Symlink configuration directories to ~/.config"
-  ansible.builtin.file:
-    src: "{{ item.path }}"
-    dest: "{{ xdg_config_dir }}/{{ item.path | basename }}"
+    src: "{{ item.item.path }}"
+    dest: "{{ item.stat.path }}"
     state: link
-    force: true
-  loop: "{{ repo_configs.files }}"
+    force: false
+  loop: "{{ target_dir_stats.results }}"
+  when:
+    - not item.stat.exists
+    - not item.stat.islnk
 
 # Discover home-level dotfiles (files intended for $HOME root).
 - name: "DOTFILES | Discover home dotfiles in repository"
@@ -64,25 +56,17 @@
   register: target_home_stats
   loop: "{{ found_home_files.files }}"
 
-# Remove physical directories in $HOME to allow symlink creation.
-- name: "DOTFILES | Remove physical home directory to resolve symlink conflict"
+# Preserve any existing home files; only link into unused paths.
+- name: "DOTFILES | Symlink home dotfiles to unused paths"
   ansible.builtin.file:
-    path: "{{ item.stat.path }}"
-    state: absent
-  when:
-    - item.stat.exists
-    - item.stat.isdir
-    - not item.stat.islnk
-  loop: "{{ target_home_stats.results }}"
-
-# Symlink discovered home dotfiles to $HOME root.
-- name: "DOTFILES | Symlink dotfiles to $HOME root"
-  ansible.builtin.file:
-    src: "{{ item.path }}"
-    dest: "{{ user_home }}/{{ item.path | basename }}"
+    src: "{{ item.item.path }}"
+    dest: "{{ item.stat.path }}"
     state: link
-    force: true
-  loop: "{{ found_home_files.files }}"
+    force: false
+  loop: "{{ target_home_stats.results }}"
+  when:
+    - not item.stat.exists
+    - not item.stat.islnk
   register: symlink_home_status
 
 # Reload Termux user settings when configuration changes on Android.

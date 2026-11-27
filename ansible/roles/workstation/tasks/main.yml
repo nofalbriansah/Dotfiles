@@ -18,16 +18,25 @@
 
 # Execute system and user package management tasks.
 - name: "TASK | Manage system packages"
-  ansible.builtin.include_tasks: packages.yml
+  ansible.builtin.include_tasks:
+    file: packages.yml
+    apply:
+      tags: ["packages"]
   tags: ["packages"]
 
 # Symlink dotfiles and configuration directories into XDG paths.
 - name: "TASK | Symlink configuration files"
-  ansible.builtin.include_tasks: dotfiles.yml
+  ansible.builtin.include_tasks:
+    file: dotfiles.yml
+    apply:
+      tags: ["dotfiles"]
   tags: ["dotfiles"]
 
 # Deploy visual themes, icons, and wallpapers on Linux desktops.
 - name: "TASK | Configure themes and assets"
-  ansible.builtin.include_tasks: themes.yml
+  ansible.builtin.include_tasks:
+    file: themes.yml
+    apply:
+      tags: ["themes"]
   tags: ["themes"]
   when: os_category == 'linux'

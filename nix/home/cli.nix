@@ -132,7 +132,7 @@
         cu = "sudo pacman -Syu";
         cr = "sudo pacman -Scc ";
         ci = "sudo pacman -S ";
-        pi = "yay -S ";
+        pi = "paru -S ";
 
         # Fedora
         fu = "sudo dnf up && sudo dnf upgrade";

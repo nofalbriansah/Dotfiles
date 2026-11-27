@@ -1,27 +1,35 @@
 ---
 os_category: "linux"
 
+# Debian/Ubuntu package names corresponding to the Arch workstation set.
+# Fonts are regular distro packages; Nerd Font-patched variants are not provided here.
 base_packages:
-  # Fonts
   - fonts-firacode
   - fonts-jetbrains-mono
-  # CLI Tools
   - asciinema
   - fastfetch
   - fd-find
   - fish
+  - gvfs-backends       # Provides the GVfs MTP backend.
   - keyd
+  - libmtp-runtime
   - mangohud
   - neovim
+  - ntfs-3g
   - ripgrep
+  - starship
   - sshfs
+  - zellij
   - tree
-  - unrar
+  - unrar-free
   - unzip
   - wget
   - wl-clipboard
   - zip
 
+# Candidate names from optional vendor repositories are included too; the APT
+# preflight below skips them when their source is not configured. FVM and the
+# Swift AUR package have no suitable native package and are omitted.
 dev_packages:
   - adb
   - ansible
@@ -32,9 +40,11 @@ dev_packages:
   - docker-compose
   - firefox-esr
   - git
+  - gh
   - godot3
   - golang
   - golang-github-go-delve-delve
+  - gopls
   - hugo
   - libgtk-3-dev
   - mesa-utils
@@ -42,24 +52,42 @@ dev_packages:
   - nodejs
   - npm
   - pkgconf
+  - podman-desktop
   - python3
   - python3-pip
+  - terraform
 
+# Vendor-repository packages are installed only when an APT candidate exists.
+# DaVinci Resolve and Epic Games Launcher have no native Debian/Ubuntu package.
 gui_packages:
+  - ab-download-manager
   - alacritty
+  - ark
   - blender
   - calibre
+  - cloudflare-warp
   - converseen
+  - discord
+  - evince
   - gimp
   - handbrake
   - libreoffice
+  - localsend
+  - obsidian
   - obs-studio
-  - qemu-kvm
+  - onlyoffice-desktopeditors
+  - qemu-system
+  - qemu-utils
   - steam-installer
   - swtpm
+  - telegram-desktop
   - virt-manager
   - vlc
-  - vlc-plugin-all
+  - zed
+  - zoom
+  - vlc-plugin-access-extra
+  - vlc-plugin-base
+  - vlc-plugin-qt
 
 sys_packages: "{{ base_packages + dev_packages + gui_packages }}"
 

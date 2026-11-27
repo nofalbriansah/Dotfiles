@@ -9,7 +9,7 @@
       ansible.builtin.debug:
         msg: "User ID: {{ ansible_facts['user_id'] }}"
 
-    - name: "ARCH | Remove legacy sudoers drop-in files"
+    - name: "ARCH | Remove persistent Ansible sudoers drop-ins"
       become: true
       ansible.builtin.file:
         path: "{{ item }}"
@@ -18,24 +18,8 @@
         - "/etc/sudoers.d/10-ansible-yay"
         - "/etc/sudoers.d/10-ansible-paru"
         - "/etc/sudoers.d/99-ansible-yay"
-
-    # Allow non-interactive package operations for pacman, paru, and systemctl.
-    - name: "ARCH | Configure passwordless permissions for package tools"
-      become: true
-      ansible.builtin.copy:
-        content: |
-          {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/pacman
-          {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/paru
-          {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/systemctl
-          {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /bin/systemctl
-        dest: "/etc/sudoers.d/99-ansible-paru"
-        mode: "0440"
-        validate: "/usr/bin/visudo -cf %s"
-
-    - name: "ARCH | Verify passwordless pacman execution"
-      ansible.builtin.command: sudo -n /usr/bin/pacman --version
-      changed_when: false
-      ignore_errors: false
+        - "/etc/sudoers.d/99-ansible-paru"
+        - "/etc/sudoers.d/99-ansible-aur-temp"
 
     - name: "ARCH | Update package database and upgrade system"
       become: true
@@ -51,12 +35,30 @@
         state: present
 
     - name: "ARCH | Install AUR packages via kewlfft.aur collection"
-      kewlfft.aur.aur:
-        name: "{{ item }}"
-        use: paru
-        state: present
-      loop: "{{ aur_packages | default([]) }}"
-      become: false
+      block:
+        - name: "ARCH | Temporarily allow pacman for AUR installation"
+          become: true
+          ansible.builtin.copy:
+            content: |
+              {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/pacman
+            dest: "/etc/sudoers.d/99-ansible-aur-temp"
+            mode: "0440"
+            validate: "/usr/bin/visudo -cf %s"
+
+        - name: "ARCH | Run AUR package installation"
+          kewlfft.aur.aur:
+            name: "{{ item }}"
+            use: paru
+            state: present
+          loop: "{{ aur_packages | default([]) }}"
+          become: false
+      always:
+        - name: "ARCH | Remove temporary AUR sudoers permission"
+          become: true
+          ansible.builtin.file:
+            path: "/etc/sudoers.d/99-ansible-aur-temp"
+            state: absent
+      when: aur_packages | default([]) | length > 0
 
     - name: "SERVICE | Manage system services"
       become: true
@@ -79,11 +81,50 @@
         upgrade: dist
       ignore_errors: true
 
-    - name: "DEBIAN | Install system packages (batch)"
+    - name: "DEBIAN | Check package candidates in configured APT repositories"
+      ansible.builtin.command:
+        argv:
+          - apt-cache
+          - policy
+          - "{{ item }}"
+      loop: "{{ sys_packages }}"
+      register: apt_package_candidates
+      changed_when: false
+
+    - name: "DEBIAN | Initialize available package list"
+      ansible.builtin.set_fact:
+        available_sys_packages: []
+
+    - name: "DEBIAN | Collect packages with an APT candidate"
+      ansible.builtin.set_fact:
+        available_sys_packages: "{{ available_sys_packages + [item.item] }}"
+      loop: "{{ apt_package_candidates.results }}"
+      when:
+        - "'Candidate:' in item.stdout"
+        - "'Candidate: (none)' not in item.stdout"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "DEBIAN | Report packages unavailable in configured repositories"
+      ansible.builtin.debug:
+        msg: "Skipping {{ item.item }}: no APT candidate is available."
+      loop: "{{ apt_package_candidates.results }}"
+      when: "'Candidate: (none)' in item.stdout or 'Candidate:' not in item.stdout"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "DEBIAN | Ensure APT repositories provide at least one requested package"
+      ansible.builtin.assert:
+        that: available_sys_packages | length > 0
+        fail_msg: "No requested packages were found in APT repositories; check repository configuration and package indexes."
+      when: sys_packages | length > 0
+
+    - name: "DEBIAN | Install available system packages (batch)"
       become: true
       ansible.builtin.apt:
-        name: "{{ sys_packages }}"
+        name: "{{ available_sys_packages }}"
         state: present
+      when: available_sys_packages | length > 0
 
     - name: "SERVICE | Manage system services"
       become: true
@@ -91,8 +132,10 @@
         name: "{{ item.name }}"
         enabled: "{{ item.enabled | default(true) }}"
         state: "{{ item.state | default('started') }}"
-      loop: "{{ enabled_services }}"
-      when: enabled_services is defined
+      loop: "{{ enabled_services | default([]) }}"
+      when:
+        - enabled_services is defined
+        - item.name in available_sys_packages
 
   when: ansible_facts['os_family'] == "Debian"
 
@@ -106,11 +149,64 @@
         update_only: yes
       ignore_errors: true
 
-    - name: "FEDORA | Install system packages (batch)"
+    - name: "FEDORA | Check package candidates in configured DNF repositories"
+      ansible.builtin.command:
+        argv:
+          - dnf
+          - list
+          - --available
+          - --quiet
+          - "{{ item }}"
+      loop: "{{ sys_packages }}"
+      register: dnf_package_candidates
+      changed_when: false
+      failed_when: false
+
+    - name: "FEDORA | Fail on DNF repository query errors"
+      ansible.builtin.fail:
+        msg: "Could not query DNF repositories for {{ item.item }}: {{ item.stdout }} {{ item.stderr }}"
+      loop: "{{ dnf_package_candidates.results }}"
+      when:
+        - item.rc != 0
+        - "'no matching packages to list' not in ((item.stdout ~ item.stderr) | lower)"
+        - "'no match for argument' not in ((item.stdout ~ item.stderr) | lower)"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "FEDORA | Initialize available package list"
+      ansible.builtin.set_fact:
+        available_sys_packages: []
+
+    - name: "FEDORA | Collect packages available in DNF repositories"
+      ansible.builtin.set_fact:
+        available_sys_packages: "{{ available_sys_packages + [item.item] }}"
+      loop: "{{ dnf_package_candidates.results }}"
+      when:
+        - item.rc == 0
+        - "(item.item ~ '.') in item.stdout"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "FEDORA | Report packages unavailable in configured repositories"
+      ansible.builtin.debug:
+        msg: "Skipping {{ item.item }}: no DNF candidate is available."
+      loop: "{{ dnf_package_candidates.results }}"
+      when: item.rc != 0 or (item.item ~ '.') not in item.stdout
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "FEDORA | Ensure DNF repositories provide at least one requested package"
+      ansible.builtin.assert:
+        that: available_sys_packages | length > 0
+        fail_msg: "No requested packages were found in DNF repositories; check repository configuration and metadata."
+      when: sys_packages | length > 0
+
+    - name: "FEDORA | Install available system packages (batch)"
       become: true
       ansible.builtin.dnf:
-        name: "{{ sys_packages }}"
+        name: "{{ available_sys_packages }}"
         state: present
+      when: available_sys_packages | length > 0
 
     - name: "SERVICE | Manage system services"
       become: true
@@ -118,8 +214,10 @@
         name: "{{ item.name }}"
         enabled: "{{ item.enabled | default(true) }}"
         state: "{{ item.state | default('started') }}"
-      loop: "{{ enabled_services }}"
-      when: enabled_services is defined
+      loop: "{{ enabled_services | default([]) }}"
+      when:
+        - enabled_services is defined
+        - item.name in available_sys_packages
 
   when: ansible_facts['os_family'] == "RedHat"
 

@@ -16,10 +16,16 @@
 
 # 2. Run Package Management
 - name: "TASK | Package Management"
-  ansible.builtin.include_tasks: packages.yml
+  ansible.builtin.include_tasks:
+    file: packages.yml
+    apply:
+      tags: ["packages"]
   tags: ["packages"]
 
 # 3. Run Dotfiles symlinking
 - name: "TASK | Symlink Dotfiles"
-  ansible.builtin.include_tasks: dotfiles.yml
+  ansible.builtin.include_tasks:
+    file: dotfiles.yml
+    apply:
+      tags: ["dotfiles"]
   tags: ["dotfiles"]

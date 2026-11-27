@@ -45,6 +45,7 @@ dev_packages:
   # - godot
   - hugo
   - jdk-openjdk
+  - podman-desktop
   - python
   - python-pip
   - terraform
@@ -54,6 +55,7 @@ gui_packages:
   - ab-download-manager
   - ark
   - calibre
+  - cloudflare-warp-bin
   # - converseen
   # - blender
   - davinci-resolve
@@ -65,7 +67,7 @@ gui_packages:
   - localsend
   - obsidian
   - obs-studio
-  # - onlyoffice-bin
+  - onlyoffice-bin
   - qemu-full
   - steam
   # - stacer
@@ -83,6 +85,7 @@ sys_packages: "{{ base_packages + dev_packages + gui_packages }}"
 aur_packages:
   # - android-studio
   # - bottles
+  - swift-bin
   - zoom
 
 enabled_services:

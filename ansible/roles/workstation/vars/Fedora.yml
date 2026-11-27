@@ -1,20 +1,25 @@
 ---
 os_category: "linux"
 
+# Fedora package names corresponding to the Arch workstation set.
+# Fonts are regular distro packages; Nerd Font-patched variants are not provided here.
 base_packages:
-  # Fonts
   - fira-code-fonts
   - jetbrains-mono-fonts
-  # CLI Tools
   - asciinema
   - fastfetch
   - fd-find
   - fish
   - fuse-sshfs
+  - gvfs-mtp
   - keyd
+  - libmtp
   - mangohud
   - neovim
+  - ntfs-3g
   - ripgrep
+  - starship
+  - zellij
   - tree
   - unrar
   - unzip
@@ -22,34 +27,61 @@ base_packages:
   - wl-clipboard
   - zip
 
+# Packages available only when their repository is enabled are filtered out
+# during the package preflight below.
 dev_packages:
   - android-tools
-  - ansible
+  - ansible-core
   - clang
   - cmake
   - delve
-  - docker
   - docker-compose
-  - firefox
   - git
+  - gh
   - golang
+  - gopls
   - godot
   - gtk3-devel
   - hugo
   - java-latest-openjdk-devel
   - mesa-utils
+  - moby-engine
+  - podman-desktop
   - ninja-build
   - nodejs
   - npm
-  - nvidia-container-toolkit
+  - golang-github-nvidia-container-toolkit
   - pkgconf
   - python3
   - python3-pip
+  - terraform
 
 gui_packages:
+  - ab-download-manager
   - alacritty
+  - ark
+  - calibre
+  - cloudflare-warp
+  - discord
+  - evince
+  - firefox
+  - localsend
+  - obsidian
+  - obs-studio
+  - onlyoffice-desktopeditors
+  - qemu-img
+  - qemu-kvm
+  - steam
+  - swtpm
+  - telegram-desktop
+  - virt-manager
+  - vlc
+  - vlc-plugins-all
+  - zed
+  - zoom
 
 sys_packages: "{{ base_packages + dev_packages + gui_packages }}"
 
+# keyd is optional; its service is managed only if the package preflight finds it.
 enabled_services:
   - { name: "keyd", state: "stopped", enabled: false }

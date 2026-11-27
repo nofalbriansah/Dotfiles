@@ -4,12 +4,13 @@ Automated system provisioning for Linux (Arch Linux, CachyOS, Debian, Fedora) an
 
 ## Features
 
-* **Consolidated batch package management:** Synchronizes official packages via `pacman`, `apt`, `dnf`, or `pkg` in single-transaction batch executions for maximum speed.
-* **Ansible Galaxy integration:** Uses curated collections (such as `kewlfft.aur` for Arch User Repository management) managed through a declarative `requirements.yml` file.
-* **XDG-compliant configuration management:** Deploys configurations into `$XDG_CONFIG_HOME` (`~/.config/`) using symlinks locally or file synchronization remotely.
-* **Single source of truth:** Shares universal configurations (such as Neovim and Git) across Linux, Server, and Termux environments from a unified `files/common/` directory.
-* **Compressed visual assets:** Packs desktop themes, icons, and cursors into an optimized archive (`theme-assets.tar.xz`), minimizing repository size while maintaining idempotent unpacking.
-* **Non-root privilege escalation:** Configures targeted `sudoers` rules for package managers on Linux workstations to prevent terminal hangs during non-interactive runs.
+* **Menu-driven terminal provisioning:** Choose full setup or a focused packages/dotfiles/themes run without typing Ansible tags manually; direct Ansible arguments are still supported.
+* **Distro-aware package management:** Uses `pacman`, `apt`, `dnf`, or Termux `pkg`; Debian and Fedora package candidates are checked against enabled repositories, and unavailable packages are logged and skipped.
+* **Ansible Galaxy integration:** Uses curated collections, including `kewlfft.aur` to install AUR packages with `paru`, from the declarative `requirements.yml` file.
+* **XDG-compliant configuration management:** Deploys configurations into `$XDG_CONFIG_HOME` (`~/.config/`) using local symlinks or remote file copies. Existing user paths are preserved and left untouched.
+* **Single source of truth:** Shares common configurations (including Neovim, Git, and Fastfetch) across Linux, server, and Termux environments from `files/common/`.
+* **Compressed visual assets:** Packs desktop themes, icons, and cursors into `theme-assets.tar.xz` for idempotent unpacking.
+* **Temporary AUR privilege:** Grants a temporary `pacman` sudoers permission only while AUR packages are installed, then removes it; no persistent passwordless package-manager or `systemctl` rule is created.
 
 ## Repository structure
 
@@ -45,7 +46,7 @@ Before executing playbooks, verify that your host meets the following requiremen
 
 * **Git:** Required to clone the repository.
 * **Ansible:** Version 2.12 or later. The bootstrap scripts automatically attempt to install Ansible if missing.
-* **SSH configuration (remote servers):** Configure target hosts in `~/.ssh/config` and verify they match the hostnames in `inventory.ini`.
+* **SSH configuration (remote servers):** Add hosts to the `[servers]` group in `inventory.ini`, configure `~/.ssh/config`, and trust their host keys. SSH host-key checking is enabled.
 
 ## Usage
 
@@ -64,10 +65,11 @@ Run the workstation provisioning script on your local machine:
    chmod +x ansible.sh
    ./ansible.sh
    ```
+   The interactive terminal menu lets you choose full setup, packages, dotfiles, or themes. Dotfiles and themes do not request sudo unless Ansible itself needs to be installed. On Arch, Debian, and Fedora, **Full setup** and **Packages only** also update/upgrade system packages.
 
 #### Target specific components using tags
 
-To limit playbook execution to specific subsystems, pass the `--tags` argument:
+You can still bypass the menu and pass Ansible arguments directly:
 
 ```bash
 ./ansible.sh --tags dotfiles   # Link configuration directories only
@@ -85,7 +87,7 @@ Provision remote Debian, Ubuntu, RHEL, or CentOS instances from your local machi
    chmod +x server.sh
    ./server.sh
    ```
-   *The script prompts for the remote sudo password before starting execution.*
+   The interactive terminal menu lets you choose local or remote hosts, then full setup, packages, or dotfiles. Sudo is requested only for scopes that need privilege escalation. `inventory.ini` contains no active hosts by default, so add hosts before choosing remote mode.
 
 #### Target specific remote components
 
@@ -96,10 +98,9 @@ Provision remote Debian, Ubuntu, RHEL, or CentOS instances from your local machi
 
 ### Provision a server locally
 
-When running directly on the server instance:
+When running directly on the server instance, choose **Local machine** from the `./server.sh` menu, or bypass the menu:
 
 ```bash
-chmod +x server.sh
 ./server.sh --local
 ```
 
@@ -112,6 +113,7 @@ You can append tags to local executions as well:
 ## Configuration and customization
 
 * **Package definitions:** Package lists are modularized into `base_packages`, `dev_packages`, and `gui_packages` within `roles/workstation/vars/<OS>.yml`.
+* **Package availability:** Debian/Fedora package tasks check enabled repositories, log and skip unavailable package names, and fail if repository queries fail or no requested package is available.
 * **Galaxy dependencies:** Add new Ansible Galaxy roles or collections to `requirements.yml`. The bootstrap scripts automatically run `ansible-galaxy install` before invoking playbooks.
 * **Distro fallback:** Workstation variable loading dynamically checks `{{ distribution }}.yml`, falls back to `{{ os_family }}.yml`, and then defaults to `default.yml`.
-* **Offline resilience:** System package update tasks specify `ignore_errors: true` on cache refreshes, allowing offline configuration runs when remote mirrors are unreachable.
+* **Offline behavior:** Cache refresh failures are tolerated, but package installation still needs usable repository metadata and package files. On Debian/Fedora, if every requested package lacks a candidate, the package run fails instead of silently succeeding.

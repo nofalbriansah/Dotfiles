@@ -24,6 +24,9 @@
     },
     "tool_permissions": {
       "tools": {
+        "terminal": {
+          "default": "allow"
+        },
         "fetch": {
           "default": "allow"
         },

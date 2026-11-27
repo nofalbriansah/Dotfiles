@@ -12,45 +12,36 @@
     - "{{ xdg_config_dir }}"
     - "{{ xdg_data_dir }}"
 
-# Verify target directory states in ~/.config/ to resolve conflicts.
+# Inspect destinations before deployment so existing user data is preserved.
 - name: "DOTFILES | Inspect target configuration directories"
   ansible.builtin.stat:
-    path: "{{ xdg_config_dir }}/{{ item }}"
+    path: "{{ xdg_config_dir }}/{{ item.dest }}"
   register: target_dir_stats
   loop:
-    - nvim
-    - zellij
-
-# Remove physical directories if present to allow symlink creation.
-- name: "DOTFILES | Remove physical directory if it exists"
-  ansible.builtin.file:
-    path: "{{ item.stat.path }}"
-    state: absent
-  when:
-    - item.stat.exists
-    - item.stat.isdir
-    - not item.stat.islnk
-  loop: "{{ target_dir_stats.results }}"
+    - { src: "{{ playbook_dir }}/files/common/configs/nvim", dest: "nvim" }
+    - { src: "{{ playbook_dir }}/files/linux/configs/zellij", dest: "zellij" }
 
 # Deploy configurations via symlink when executing locally on the server.
-- name: "DOTFILES | Symlink configuration directories (local mode)"
+- name: "DOTFILES | Symlink configuration directories into unused paths (local mode)"
   ansible.builtin.file:
-    src: "{{ item.src }}"
-    dest: "{{ xdg_config_dir }}/{{ item.dest }}"
+    src: "{{ item.item.src }}"
+    dest: "{{ item.stat.path }}"
     state: link
-    force: true
-  loop:
-    - { src: "{{ playbook_dir }}/files/common/configs/nvim", dest: "nvim" }
-    - { src: "{{ playbook_dir }}/files/linux/configs/zellij", dest: "zellij" }
-  when: ansible_connection == 'local'
+    force: false
+  loop: "{{ target_dir_stats.results }}"
+  when:
+    - ansible_connection == 'local'
+    - not item.stat.exists
+    - not item.stat.islnk
 
 # Deploy configurations via file copy when provisioning remotely over SSH.
-- name: "DOTFILES | Copy configuration directories (remote mode)"
+- name: "DOTFILES | Copy configuration directories into unused paths (remote mode)"
   ansible.builtin.copy:
-    src: "{{ item.src }}/"
-    dest: "{{ xdg_config_dir }}/{{ item.dest }}"
+    src: "{{ item.item.src }}/"
+    dest: "{{ item.stat.path }}"
     mode: "0755"
-  loop:
-    - { src: "{{ playbook_dir }}/files/common/configs/nvim", dest: "nvim" }
-    - { src: "{{ playbook_dir }}/files/linux/configs/zellij", dest: "zellij" }
-  when: ansible_connection != 'local'
+  loop: "{{ target_dir_stats.results }}"
+  when:
+    - ansible_connection != 'local'
+    - not item.stat.exists
+    - not item.stat.islnk
